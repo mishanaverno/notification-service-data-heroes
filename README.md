@@ -12,6 +12,7 @@ Swagger UI доступен по `http://localhost:3001/docs`, а raw OpenAPI JS
 - `POST /users/:id/preferences` идемпотентно сохраняет точечные изменения предпочтений и quiet hours.
   `quietHours: null` снимает quiet hours у пользователя.
 - `POST /evaluate` вычисляет `allow/deny` и объясняет причину решения.
+- `GET /global-policies`, `POST /global-policies`, `DELETE /global-policies/:id` позволяют управлять глобальными политиками.
 - `GET /health` и `GET /ready` можно использовать как liveness/readiness probes.
 
 ## Архитектура

@@ -1,5 +1,6 @@
 import { buildApp } from "./api/http";
 import { NotificationEvaluationService } from "./application/evaluation-service";
+import { NotificationGlobalPoliciesService } from "./application/global-policies-service";
 import { NotificationPreferencesService } from "./application/preferences-service";
 import { loadConfig } from "./config/env";
 import { runMigrations } from "./infrastructure/db/migrate";
@@ -21,6 +22,10 @@ async function bootstrap() {
     preferencesRepository,
     logger
   );
+  const globalPoliciesService = new NotificationGlobalPoliciesService(
+    policiesRepository,
+    logger
+  );
   const evaluationService = new NotificationEvaluationService(
     preferencesService,
     policiesRepository,
@@ -30,6 +35,7 @@ async function bootstrap() {
   const app = buildApp({
     logger,
     preferencesService,
+    globalPoliciesService,
     evaluationService,
     readinessCheck: async () => {
       await pool.query("SELECT 1");

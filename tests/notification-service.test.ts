@@ -5,6 +5,7 @@ import {
   PreferencesRepository
 } from "../src/application/contracts";
 import { NotificationEvaluationService } from "../src/application/evaluation-service";
+import { NotificationGlobalPoliciesService } from "../src/application/global-policies-service";
 import { NotificationPreferencesService } from "../src/application/preferences-service";
 import {
   GlobalPolicy,
@@ -66,6 +67,41 @@ class InMemoryPoliciesRepository implements GlobalPoliciesRepository {
 
   async listPolicies(): Promise<GlobalPolicy[]> {
     return this.policies;
+  }
+
+  async createPolicy(policy: Omit<GlobalPolicy, "id">): Promise<GlobalPolicy> {
+    const existing = this.policies.find(
+      (entry) =>
+        entry.notificationType === policy.notificationType &&
+        entry.channel === policy.channel &&
+        entry.region === policy.region &&
+        entry.action === policy.action &&
+        entry.reason === policy.reason
+    );
+
+    if (existing) {
+      return existing;
+    }
+
+    const created = {
+      ...policy,
+      id: this.policies.length + 1
+    };
+
+    this.policies.push(created);
+
+    return created;
+  }
+
+  async deletePolicy(id: number): Promise<boolean> {
+    const index = this.policies.findIndex((entry) => entry.id === id);
+
+    if (index === -1) {
+      return false;
+    }
+
+    this.policies.splice(index, 1);
+    return true;
   }
 }
 
@@ -294,5 +330,48 @@ describe("notification preferences service", () => {
         enabled: false
       }
     ]);
+  });
+
+  it("creates global policy idempotently", async () => {
+    const repository = new InMemoryPoliciesRepository([]);
+    const service = new NotificationGlobalPoliciesService(repository, noopLogger);
+
+    const first = await service.createPolicy({
+      notificationType: "marketing_sms",
+      channel: "sms",
+      region: "EU",
+      action: "deny",
+      reason: "blocked_by_global_policy"
+    });
+
+    const second = await service.createPolicy({
+      notificationType: "marketing_sms",
+      channel: "sms",
+      region: "EU",
+      action: "deny",
+      reason: "blocked_by_global_policy"
+    });
+
+    expect(first.id).toBe(second.id);
+    expect(await service.listPolicies()).toHaveLength(1);
+  });
+
+  it("deletes global policy by id", async () => {
+    const repository = new InMemoryPoliciesRepository([
+      {
+        id: 1,
+        notificationType: "marketing_sms",
+        channel: "sms",
+        region: "EU",
+        action: "deny",
+        reason: "blocked_by_global_policy"
+      }
+    ]);
+    const service = new NotificationGlobalPoliciesService(repository, noopLogger);
+
+    const deleted = await service.deletePolicy(1);
+
+    expect(deleted).toBe(true);
+    expect(await service.listPolicies()).toHaveLength(0);
   });
 });

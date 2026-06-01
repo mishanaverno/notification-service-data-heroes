@@ -19,6 +19,8 @@ export interface PreferencesRepository {
 
 export interface GlobalPoliciesRepository {
   listPolicies(): Promise<GlobalPolicy[]>;
+  createPolicy(policy: Omit<GlobalPolicy, "id">): Promise<GlobalPolicy>;
+  deletePolicy(id: number): Promise<boolean>;
 }
 
 export interface Logger {
@@ -35,4 +37,10 @@ export interface UpdatePreferencesCommand {
 export interface PreferencesService {
   getUserPreferences(userId: string): Promise<UserPreferences>;
   updateUserPreferences(command: UpdatePreferencesCommand): Promise<UserPreferences>;
+}
+
+export interface GlobalPoliciesService {
+  listPolicies(): Promise<GlobalPolicy[]>;
+  createPolicy(policy: Omit<GlobalPolicy, "id">): Promise<GlobalPolicy>;
+  deletePolicy(id: number): Promise<boolean>;
 }
